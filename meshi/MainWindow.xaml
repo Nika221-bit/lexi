@@ -1,0 +1,401 @@
+<Window x:Class="lexi.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lexi – Video Editor" Height="860" Width="1500" MinHeight="700" MinWidth="1100"
+        Background="{DynamicResource BgBrush}" AllowDrop="True" Drop="Window_Drop" PreviewKeyDown="Window_KeyDown">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Padding" Value="11,6"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template" Value="{StaticResource ModernButton}"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSoftBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Template" Value="{StaticResource ModernCheck}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSoftBrush}"/>
+            <Setter Property="Margin" Value="0,4"/>
+        </Style>
+        <Style TargetType="Expander">
+            <Setter Property="Template" Value="{StaticResource ModernExpander}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="IsExpanded" Value="True"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BgBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+        <Style x:Key="Tab" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FontFamily" Value="Georgia"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Margin" Value="14,10,10,6"/>
+        </Style>
+        <Style x:Key="TabOff" TargetType="TextBlock" BasedOn="{StaticResource Tab}">
+            <Setter Property="Foreground" Value="{DynamicResource DimBrush}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="42"/>
+            <RowDefinition Height="52*"/>
+            <RowDefinition Height="5"/>
+            <RowDefinition Height="48*" MinHeight="300"/>
+            <RowDefinition Height="22"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top bar -->
+        <Grid Margin="8,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <TextBlock Text="lexi" FontFamily="Georgia" FontStyle="Italic" FontSize="24" Foreground="{DynamicResource TextBrush}" Margin="6,0,18,2"/>
+                <Button Content="Import" Click="AddMedia_Click"/>
+                <Button Content="Export" Click="Export_Click" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" FontWeight="SemiBold" Padding="16,6"/>
+                <Button x:Name="SettingsBtn" Content="Settings" Click="Settings_Click" Background="Transparent"/>
+                <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsBtn}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                    <Border Background="{DynamicResource PanelBrush}" CornerRadius="10" Padding="16" Width="270"
+                            BorderBrush="{DynamicResource Control2Brush}" BorderThickness="1" Margin="0,6,14,14">
+                        <StackPanel>
+                            <TextBlock Text="Settings" Style="{StaticResource Tab}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Theme" Foreground="{DynamicResource DimBrush}" Margin="0,0,0,6"/>
+                            <StackPanel x:Name="ThemeList"/>
+                            <TextBlock Text="Quality" Foreground="{DynamicResource DimBrush}" Margin="0,14,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="Size720" Content="720p" Tag="720" Click="Size_Click"/>
+                                <Button x:Name="Size1080" Content="1080p" Tag="1080" Click="Size_Click"/>
+                            </StackPanel>
+                            <TextBlock Text="Preview quality" Foreground="{DynamicResource DimBrush}" Margin="0,14,0,6"/>
+                            <WrapPanel x:Name="PrevQList"/>
+                            <TextBlock Text="Sharper previews take longer to prepare for videos Windows can't play directly." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource DimBrush}"/>
+                            <TextBlock Text="Applies to the next export." FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,8,0,0"/>
+                            <Button Content="Reset panel layout" Click="ResetLayout_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+            <TextBlock x:Name="TitleText" Text="untitled" HorizontalAlignment="Center" Foreground="{DynamicResource DimBrush}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Shortcuts" Click="Shortcuts_Click" Background="Transparent"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Top row: Effect Controls | Program monitor -->
+        <Grid x:Name="TopGrid" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="400"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- CAPTIONS -->
+            <Border x:Name="PanelCaptions" Tag="Captions" AllowDrop="True" DragOver="Panel_DragOver" DragEnter="Panel_DragEnter" DragLeave="Panel_DragLeave" Drop="Panel_Drop" Grid.Column="0" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent" Cursor="SizeAll" ToolTip="Drag this title onto another panel to swap places" Tag="Captions" PreviewMouseLeftButtonDown="Header_Down" PreviewMouseLeftButtonUp="Header_Up" PreviewMouseMove="Header_Move">
+                        <TextBlock x:Name="TabCap" Text="Captions" Style="{StaticResource Tab}" Cursor="Hand" MouseLeftButtonDown="TabCaptions_Click"/>
+                        <TextBlock x:Name="TabFmt" Text="Formats" Style="{StaticResource TabOff}" Cursor="Hand" MouseLeftButtonDown="TabFormats_Click"/>
+                    </StackPanel>
+                    <Grid>
+                    <DockPanel x:Name="CapView">
+                    <Grid DockPanel.Dock="Top" Margin="12,0,12,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Button Content="Add caption" Click="AddCaption_Click" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" FontWeight="SemiBold" Padding="8,8" ToolTip="Add text on the video at the playhead"/>
+                        <Button Grid.Column="2" Content="Auto captions" Click="AutoCaptions_Click" Padding="8,8" ToolTip="Write captions from the speech in your clips"/>
+                    </Grid>
+                    <DockPanel DockPanel.Dock="Top" Margin="14,0,14,10">
+                        <TextBlock x:Name="AutoWordsLbl" DockPanel.Dock="Right" Width="24" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="4"/>
+                        <TextBlock Text="Words per caption" Foreground="{DynamicResource DimBrush}" FontSize="11" Width="110" VerticalAlignment="Center" ToolTip="How many spoken words each automatic caption shows"/>
+                        <Slider x:Name="AutoWordsSlider" Minimum="1" Maximum="10" Value="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="AutoWords_Changed"/>
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12,0,12,8">
+                        <StackPanel>
+                            <TextBlock x:Name="CapEmpty" Text="No captions yet. Add one at the playhead, or let lexi write them from the speech in your clips." TextWrapping="Wrap" Foreground="{DynamicResource DimBrush}" Margin="0,2,0,10"/>
+                            <StackPanel x:Name="CapEditor" IsEnabled="False" Opacity="0.45">
+                                <TextBlock Text="Text" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,0,0,4"/>
+                                <Border Background="{DynamicResource InsetBrush}" CornerRadius="8">
+                                    <TextBox x:Name="CapTextBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="110" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" Padding="9,7" TextChanged="CapText_Changed"/>
+                                </Border>
+                                <TextBlock Text="Font" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,12,0,4"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CapFontBox" SelectionChanged="CapFont_Changed" Padding="8,5"/>
+                                    <CheckBox x:Name="CapBoldCheck" Grid.Column="1" Content="Bold" Margin="12,0,0,0" VerticalAlignment="Center" Click="CapBold_Click"/>
+                                </Grid>
+                                <TextBlock Text="Position" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,12,0,4"/>
+                                <UniformGrid Columns="3">
+                                    <Button x:Name="CapPos0" Content="Top" Tag="0" Click="CapPos_Click" Margin="0,0,6,0"/>
+                                    <Button x:Name="CapPos1" Content="Middle" Tag="1" Click="CapPos_Click" Margin="0,0,6,0"/>
+                                    <Button x:Name="CapPos2" Content="Bottom" Tag="2" Click="CapPos_Click" Margin="0"/>
+                                </UniformGrid>
+                                <TextBlock Text="Color" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,12,0,6"/>
+                                <StackPanel x:Name="CapColors" Orientation="Horizontal"/>
+                                <Button Content="Use this style for all captions" Click="CapApplyAll_Click" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="12,5"/>
+                                <DockPanel Margin="2,14,0,0">
+                                    <TextBlock x:Name="CapSizeLbl" DockPanel.Dock="Right" Width="34" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="36"/>
+                                    <TextBlock Text="Size" Width="50" Foreground="{DynamicResource DimBrush}" FontSize="11" VerticalAlignment="Center"/>
+                                    <Slider x:Name="CapSizeSlider" Minimum="16" Maximum="96" Value="36" ValueChanged="CapSize_Changed"/>
+                                </DockPanel>
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Starts at (seconds)" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,0,0,4"/>
+                                        <Border Background="{DynamicResource InsetBrush}" CornerRadius="8">
+                                            <TextBox x:Name="CapStartBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" Padding="9,6" LostFocus="CapTimes_Commit" KeyDown="CapTimes_Key"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Shown for (seconds)" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,0,0,4"/>
+                                        <Border Background="{DynamicResource InsetBrush}" CornerRadius="8">
+                                            <TextBox x:Name="CapDurBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" Padding="9,6" LostFocus="CapTimes_Commit" KeyDown="CapTimes_Key"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="Delete caption" Click="CapDelete_Click" HorizontalAlignment="Left" Margin="0,14,0,0" Padding="14,6"/>
+                            </StackPanel>
+                            <StackPanel x:Name="CapListBox" Visibility="Collapsed" Margin="0,18,0,0">
+                                <TextBlock Text="All captions" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,0,0,4"/>
+                                <Border Background="{DynamicResource InsetBrush}" CornerRadius="8">
+                                    <ListBox x:Name="CapList" MaxHeight="220" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" SelectionChanged="CapList_Selected"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    </DockPanel>
+                    <ScrollViewer x:Name="FmtView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="12,0,12,8">
+                        <StackPanel>
+                            <TextBlock Text="Pick the shape of your video" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,2,0,8"/>
+                            <WrapPanel x:Name="FmtCards"/>
+                            <TextBlock Text="When the video is a different shape" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,10,0,6"/>
+                            <WrapPanel x:Name="ModeList"/>
+                            <TextBlock Text="Fit: the whole picture with black bars. Fill: crop the edges (Position X moves the crop). Blur: a blurred copy fills the background, shown when you export." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,2,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- EFFECT CONTROLS -->
+            <Border x:Name="PanelInspector" Grid.Column="4" Tag="Inspector" AllowDrop="True" DragOver="Panel_DragOver" DragEnter="Panel_DragEnter" DragLeave="Panel_DragLeave" Drop="Panel_Drop" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent" Cursor="SizeAll" ToolTip="Drag this title onto another panel to swap places" Tag="Inspector" PreviewMouseLeftButtonDown="Header_Down" PreviewMouseLeftButtonUp="Header_Up" PreviewMouseMove="Header_Move">
+                        <TextBlock Text="Inspector" Style="{StaticResource Tab}"/>
+                        
+                        
+                        
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" x:Name="EffClipName" Text="Select a clip on the timeline" Margin="10,8" Foreground="{DynamicResource AccentSoftBrush}"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="10,0,10,6">
+                        <StackPanel>
+                            <Expander Header="Applied effects">
+                                <StackPanel Margin="0,0,0,0">
+                                    <ListBox x:Name="AppliedList" Height="70" Background="{DynamicResource InsetBrush}" Foreground="{DynamicResource TextBrush}" BorderThickness="0"/>
+                                    <Button Content="Remove selected effect" Click="RemoveFx_Click" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Motion">
+                                <StackPanel Margin="0,0,0,0">
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Position X" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=PosXSlider, StringFormat={}{0:0}}"/><Slider x:Name="PosXSlider" Minimum="-640" Maximum="640" Value="0" ValueChanged="Prop_Changed"/></DockPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Position Y" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=PosYSlider, StringFormat={}{0:0}}"/><Slider x:Name="PosYSlider" Minimum="-360" Maximum="360" Value="0" ValueChanged="Prop_Changed"/></DockPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Scale" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=ScaleSlider, StringFormat={}{0:0}}"/><Slider x:Name="ScaleSlider" Minimum="10" Maximum="300" Value="100" ValueChanged="Prop_Changed"/></DockPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Rotation" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=RotSlider, StringFormat={}{0:0}}"/><Slider x:Name="RotSlider" Minimum="-180" Maximum="180" Value="0" ValueChanged="Prop_Changed"/></DockPanel>
+                                    <CheckBox x:Name="FlipCheck" Content="Flip horizontal" Click="Check_Changed" Margin="0,8,0,0"/>
+                                    <Button Content="Reset Motion" Click="ResetMotion_Click" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="⏱  Speed">
+                                <StackPanel Margin="0,0,0,0">
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Speed" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=SpeedSlider, StringFormat={}{0:0.00}}"/><Slider x:Name="SpeedSlider" Minimum="0.5" Maximum="2" Value="1" ValueChanged="Prop_Changed"/></DockPanel>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Audio">
+                                <StackPanel Margin="0,0,0,0">
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Volume" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=VolSlider, StringFormat={}{0:0.00}}"/><Slider x:Name="VolSlider" Minimum="0" Maximum="1.5" Value="1" ValueChanged="Prop_Changed"/></DockPanel>
+                                    <CheckBox x:Name="MuteCheck" Content="Mute" Click="Check_Changed"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Color">
+                                <StackPanel Margin="0,0,0,0">
+                                    <WrapPanel>
+                                        <Button Content="Normal" Tag="normal" Click="Preset_Click"/>
+                                        <Button Content="B&amp;W" Tag="bw" Click="Preset_Click"/>
+                                        <Button Content="Vivid" Tag="vivid" Click="Preset_Click"/>
+                                        <Button Content="Dark" Tag="dark" Click="Preset_Click"/>
+                                    </WrapPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Brightness" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=BrightSlider, StringFormat={}{0:0.00}}"/><Slider x:Name="BrightSlider" Minimum="-0.5" Maximum="0.5" Value="0" ValueChanged="Prop_Changed"/></DockPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Contrast" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=ContrastSlider, StringFormat={}{0:0.00}}"/><Slider x:Name="ContrastSlider" Minimum="0.5" Maximum="2" Value="1" ValueChanged="Prop_Changed"/></DockPanel>
+<DockPanel Margin="0,4,0,0"><TextBlock Text="Saturation" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=SatSlider, StringFormat={}{0:0.00}}"/><Slider x:Name="SatSlider" Minimum="0" Maximum="2" Value="1" ValueChanged="Prop_Changed"/></DockPanel>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Transitions">
+                                <StackPanel Margin="0,0,0,0">
+                                    <CheckBox x:Name="FadeInCheck" Content="Fade in (1s)" Click="Check_Changed"/>
+                                    <CheckBox x:Name="FadeOutCheck" Content="Fade out (1s)" Click="Check_Changed"/>
+                                    <DockPanel Margin="0,8,0,0"><TextBlock Text="Blend length" Width="86"/><TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right" Foreground="{DynamicResource AccentSoftBrush}" Text="{Binding Value, ElementName=TransSlider, StringFormat={}{0:0.0}s}"/><Slider x:Name="TransSlider" Minimum="0.3" Maximum="2" Value="1" ValueChanged="Prop_Changed"/></DockPanel>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Trim">
+                                <WrapPanel Margin="0,0,0,0">
+                                    <Button Content="[ Start at playhead" Click="SetIn_Click"/>
+                                    <Button Content="End at playhead ]" Click="SetOut_Click"/>
+                                    <Button Content="Reset trim" Click="ResetTrim_Click"/>
+                                </WrapPanel>
+                            </Expander>
+                            <TextBlock Text="Color, rotation, scale and position are applied in the exported video. Speed, volume, rotation, scale, position and flip also show live." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="2,4"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource BgBrush}"/>
+
+            <!-- PROGRAM MONITOR -->
+            <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource BgBrush}"/>
+
+            <Border x:Name="PanelPreview" Tag="Preview" AllowDrop="True" DragOver="Panel_DragOver" DragEnter="Panel_DragEnter" DragLeave="Panel_DragLeave" Drop="Panel_Drop" Grid.Column="2" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent" Cursor="SizeAll" ToolTip="Drag this title onto another panel to swap places" Tag="Preview" PreviewMouseLeftButtonDown="Header_Down" PreviewMouseLeftButtonUp="Header_Up" PreviewMouseMove="Header_Move">
+                        <TextBlock x:Name="ProgramTab" Text="Preview" Style="{StaticResource Tab}"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,6">
+                        <Slider x:Name="Seek" Minimum="0" Maximum="1" Margin="0,4,0,0"
+                                PreviewMouseLeftButtonDown="Seek_Down" PreviewMouseLeftButtonUp="Seek_Up"
+                                ValueChanged="Seek_Changed"/>
+                        <Grid>
+                            <TextBlock x:Name="TimeText" Text="00:00:00:00" Foreground="{DynamicResource AccentSoftBrush}" FontSize="15" HorizontalAlignment="Left"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="Start" Click="ToStart_Click" ToolTip="Go to start"/>
+                                <Button Content="−1 frame" Click="StepBack_Click" ToolTip="Back 1 frame (←)"/>
+                                <Button x:Name="PlayBtn" Content="Play" Click="Play_Click" Width="70" ToolTip="Play / pause (Space)"/>
+                                <Button Content="+1 frame" Click="StepFwd_Click" ToolTip="Forward 1 frame (→)"/>
+                                <Button Content="End" Click="ToEnd_Click" ToolTip="Go to end"/>
+                            </StackPanel>
+                            <TextBlock x:Name="TotalText" Text="00:00:00:00" FontSize="15" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                    <Border x:Name="PreviewHost" Background="#0C0C0C" ClipToBounds="True" Margin="10,10,10,0">
+                        <Grid x:Name="PreviewFrame" Background="Black" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual"
+                                          RenderTransformOrigin="0.5,0.5"
+                                          MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded" MediaFailed="Player_MediaFailed"/>
+                            <TextBlock x:Name="Hint" Text="Import media, then double-click it in Project to add it to the timeline"
+                                       HorizontalAlignment="Center" FontSize="15" Foreground="#666" TextWrapping="Wrap" TextAlignment="Center" Margin="30"/>
+                            <Border x:Name="CapBox" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="#99000000" CornerRadius="4" Padding="10,3" IsHitTestVisible="False">
+                                <TextBlock x:Name="CapText" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="White"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <GridSplitter Grid.Row="2" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource BgBrush}"/>
+
+        <!-- Bottom row: Project | Tools | Timeline -->
+        <Grid x:Name="BottomGrid" Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="430"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="72"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- PROJECT / EFFECTS -->
+            <Border x:Name="PanelLibrary" Tag="Library" AllowDrop="True" DragOver="Panel_DragOver" DragEnter="Panel_DragEnter" DragLeave="Panel_DragLeave" Drop="Panel_Drop" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent" Cursor="SizeAll" ToolTip="Drag this title onto another panel to swap places" Tag="Library" PreviewMouseLeftButtonDown="Header_Down" PreviewMouseLeftButtonUp="Header_Up" PreviewMouseMove="Header_Move">
+                        
+                        <TextBlock x:Name="TabProject" Text="Library" Style="{StaticResource Tab}" Cursor="Hand" MouseLeftButtonDown="TabProject_Click"/>
+                        <TextBlock x:Name="TabEffects" Text="Effects" Style="{StaticResource TabOff}" Cursor="Hand" MouseLeftButtonDown="TabEffects_Click"/>
+                    </StackPanel>
+                    <Grid>
+                        <DockPanel x:Name="ProjectView">
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="6,4">
+                                <Button Content="Import" Click="AddMedia_Click"/>
+                                <Button Content="To timeline" Click="AddToTimeline_Click"/>
+                                <Button Content="Remove" Click="RemoveBin_Click"/>
+                            </StackPanel>
+                            <ListBox x:Name="BinList" Background="{DynamicResource InsetBrush}" Foreground="{DynamicResource TextBrush}" BorderThickness="0" Margin="6,6,6,0"
+                                     DisplayMemberPath="Name" MouseDoubleClick="BinList_DoubleClick"/>
+                        </DockPanel>
+                        <DockPanel x:Name="EffectsView" Visibility="Collapsed">
+                            <StackPanel x:Name="FxTabs" DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,8,4"/>
+                            <Grid Margin="4,0,4,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="104"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="FxCats" Margin="0,0,6,0"/>
+                                </ScrollViewer>
+                                <DockPanel Grid.Column="1">
+                                    <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                                        <TextBox x:Name="FxSearch" Background="{DynamicResource InsetBrush}" Foreground="{DynamicResource TextBrush}"
+                                                 CaretBrush="{DynamicResource TextBrush}" BorderThickness="0" Padding="9,7" TextChanged="FxSearch_Changed"/>
+                                        <TextBlock x:Name="FxSearchHint" Text="Search" IsHitTestVisible="False" Margin="11,0" Foreground="{DynamicResource DimBrush}"/>
+                                    </Grid>
+                                    <TextBlock x:Name="FxHeading" DockPanel.Dock="Top" Margin="2,0,0,6" Foreground="{DynamicResource DimBrush}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <WrapPanel x:Name="FxGrid"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Grid>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource BgBrush}"/>
+
+            <!-- TOOLS -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Margin="0,4">
+                <StackPanel Margin="4,8">
+                    <Button Content="Select" ToolTip="Selection tool (V)" Click="Select_Click" FontSize="12"/>
+                    <Button Content="Split" ToolTip="Split at playhead (C)" Click="Split_Click" FontSize="12"/>
+                    <Button Content="Earlier" ToolTip="Move clip earlier" Click="MoveLeft_Click" FontSize="12"/>
+                    <Button Content="Later" ToolTip="Move clip later" Click="MoveRight_Click" FontSize="12"/>
+                    <Button Content="Delete" ToolTip="Delete clip (Delete)" Click="Delete_Click" FontSize="12" Background="{DynamicResource DangerBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- TIMELINE -->
+            <Border x:Name="PanelTimeline" Tag="Timeline" AllowDrop="True" DragOver="Panel_DragOver" DragEnter="Panel_DragEnter" DragLeave="Panel_DragLeave" Drop="Panel_Drop" Grid.Column="3" Style="{StaticResource Panel}" Margin="0,2,2,2">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent" Cursor="SizeAll" ToolTip="Drag this title onto another panel to swap places" Tag="Timeline" PreviewMouseLeftButtonDown="Header_Down" PreviewMouseLeftButtonUp="Header_Up" PreviewMouseMove="Header_Move">
+                        <TextBlock x:Name="SeqTab" Text="Timeline" Style="{StaticResource Tab}"/>
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="10,6,10,4">
+                        <TextBlock x:Name="SeqTime" Text="00:00:00:00" Foreground="{DynamicResource AccentSoftBrush}" FontSize="20"/>
+                        <Slider x:Name="ZoomSlider" DockPanel.Dock="Right" Minimum="8" Maximum="90" Value="30" Width="130" ValueChanged="Zoom_Changed" ToolTip="Timeline zoom"/>
+                        <TextBlock DockPanel.Dock="Right" Text="Zoom" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Canvas x:Name="LabelCanvas" Background="{DynamicResource PanelBrush}"/>
+                        <ScrollViewer x:Name="TimelineScroll" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <Canvas x:Name="TimelineCanvas" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    AllowDrop="True" Drop="Canvas_Drop" DragOver="Canvas_DragOver" DragLeave="Canvas_DragLeave" MouseLeftButtonDown="Canvas_Down" MouseMove="Canvas_Move" MouseLeftButtonUp="Canvas_Up"/>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock x:Name="Status" Grid.Row="4" Margin="10,0" Text="Ready. Import some videos to begin."/>
+        <ProgressBar x:Name="PrepBar" Grid.Row="4" Width="220" Height="10" HorizontalAlignment="Right" Margin="0,0,190,0" Minimum="0" Maximum="100" Visibility="Collapsed"/>
+        <ProgressBar x:Name="ExportBar" Grid.Row="4" Width="160" Height="10" HorizontalAlignment="Right" Margin="0,0,10,0" IsIndeterminate="True" Visibility="Collapsed"/>
+    </Grid>
+</Window>
